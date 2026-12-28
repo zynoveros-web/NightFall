@@ -1,8 +1,8 @@
 # NIGHTFALL
 
-### Defensive security operations. Built for Android. Powered by OverStudio.
+### AI-coordinated defensive security. Built for Android. Powered by OverStudio.
 
-NIGHTFALL is an original Termux-first security research and assessment platform. It brings engagement management, explicit target scope, specialist check modules, evidence storage, optional AI-assisted explanations, and reporting into one lightweight CLI.
+NIGHTFALL is an original Termux-first AI-assisted security assessment platform. Its model-driven coordinator plans tasks, selects bounded specialist tools, reviews evidence, and creates reports inside an explicit operator-approved scope.
 
 [![Platform](https://img.shields.io/badge/platform-Android%20%7C%20Termux-black)](https://termux.dev/)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue)](https://python.org/)
@@ -19,7 +19,8 @@ Most mobile security utilities are isolated commands. NIGHTFALL organizes author
 - **Scope-first:** target-facing checks require an explicit allow-list.
 - **Specialist architecture:** coordinator, recon, web audit, TLS audit, Blue Cell, verifier, and reporter roles.
 - **Evidence-backed:** results are stored in a local SQLite workspace.
-- **Optional AI:** explain findings through an OpenAI-compatible provider; never required for core use.
+- **AI coordinator:** model-driven task planning and specialist tool orchestration through an OpenAI-compatible provider.
+- **Bounded tools:** the AI cannot run arbitrary shell commands or widen scope; target checks require per-run operator approval.
 - **Portable:** Python standard library; no mandatory pip dependencies.
 - **Extensible foundation:** plugin manifests are discoverable without executing untrusted code.
 
@@ -36,7 +37,7 @@ Most mobile security utilities are isolated commands. NIGHTFALL organizes author
 | Blue Cell | Local Android / Termux posture, passive network cache, and optional Bluetooth discovery |
 | Evidence | SQLite findings with timestamps and source agent |
 | Reports | Markdown reports with severity summaries and evidence |
-| AI analysis | Optional, explicit-send defensive explanations |
+| AI coordinator | Tool-using task planning, evidence review, and reporting with bounded permissions |
 | Plugins | Safe manifest discovery; no automatic plugin execution |
 | CLI | Interactive terminal menu plus direct commands |
 | CI | Python unit tests and CodeQL workflow |
@@ -110,8 +111,26 @@ Reports are saved under ~/.nightfall/reports/. The database is stored in ~/.nigh
 | nightfall report --engagement ID | Export Markdown report |
 | nightfall models | Inspect optional model configuration |
 | nightfall explain --engagement ID | Preview AI analysis data; no request sent |
-| nightfall explain --engagement ID --send | Explicitly send finding metadata to configured provider |
+| nightfall explain --engagement ID --send | Explicitly send finding metadata for AI explanation |
+| nightfall agent --engagement ID --task TEXT | Run AI coordinator in read-only/planning mode |
+| nightfall agent --engagement ID --task TEXT --approve | Allow in-scope non-invasive target checks for this run |
 | nightfall plugins | List plugin manifests |
+
+## AI agent mode
+
+Configure an OpenAI-compatible chat-completions provider as described in [AI Agents](docs/AI_AGENTS.md) and [Model Providers](docs/MODELS.md). Then ask NIGHTFALL to coordinate a task:
+
+```bash
+nightfall agent --engagement 1 --task "Inspect my engagement, review current findings, and recommend defensive improvements."
+```
+
+This mode is read-only by default. To authorize the existing non-invasive checks against targets already in the engagement allow-list for this run, add `--approve`:
+
+```bash
+nightfall agent --engagement 1 --task "Assess the approved lab target, review evidence, and write a report." --approve
+```
+
+The AI cannot add scope, run arbitrary shell commands, exploit systems, or perform credential attacks. Tool calls are bounded and logged in the terminal. See [AI Agent Runtime](docs/AI_AGENTS.md).
 
 ## Optional AI explanations
 
@@ -132,7 +151,7 @@ See [Model Providers](docs/MODELS.md).
 
 ## Architecture
 
-See [Architecture](docs/ARCHITECTURE.md), [Operator Guide](docs/OPERATIONS.md), and [Plugin Contract](docs/PLUGIN_API.md).
+See [AI Agent Runtime](docs/AI_AGENTS.md), [Architecture](docs/ARCHITECTURE.md), [Operator Guide](docs/OPERATIONS.md), and [Plugin Contract](docs/PLUGIN_API.md).
 
 ```text
 NIGHTFALL
@@ -167,7 +186,7 @@ Roadmap items are plans, not claims of shipped functionality.
 
 ## Security boundaries
 
-NIGHTFALL v2.0 is a non-invasive defensive platform. It does not implement autonomous exploitation, credential attacks, stealth, persistence, lateral movement, or command-and-control. Agents do not execute arbitrary shell commands. Every target assessment must pass the engagement scope gate. HTTP redirects are not followed by the web audit module.
+NIGHTFALL v3.0 is an AI-assisted, non-invasive defensive platform. It does not implement autonomous exploitation, credential attacks, stealth, persistence, lateral movement, or command-and-control. Agents do not execute arbitrary shell commands. Every target assessment must pass the engagement scope gate. HTTP redirects are not followed by the web audit module.
 
 See [SECURITY.md](SECURITY.md) and [Contributing](CONTRIBUTING.md).
 
@@ -177,4 +196,4 @@ MIT. See [LICENSE](LICENSE).
 
 ---
 
-**NIGHTFALL by OverStudio — See clearly. Secure responsibly.**
+**NIGHTFALL 3.0 by OverStudio — Think clearly. Secure responsibly.**
