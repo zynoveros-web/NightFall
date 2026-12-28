@@ -5,15 +5,14 @@ RED='\033[0;31m'
 GREEN='\033[0;32m'
 RESET='\033[0m'
 
-echo -e "${RED}NIGHTFALL${RESET} — Termux installer"
-
+echo -e "${RED}NIGHTFALL 2.0${RESET} — Termux installer"
 if [[ -z "${PREFIX:-}" || "${PREFIX}" != *com.termux* ]]; then
   echo "This installer is intended for Termux on Android."
   exit 1
 fi
 
 pkg update -y
-pkg install -y python iproute2
+pkg install -y python
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 BIN="$HOME/.local/bin"
@@ -21,7 +20,8 @@ mkdir -p "$BIN"
 
 cat > "$BIN/nightfall" <<EOF
 #!/data/data/com.termux/files/usr/bin/bash
-exec python "$ROOT/nightfall.py" "\$@"
+cd "$ROOT"
+exec python -m nightfall.cli "\$@"
 EOF
 chmod +x "$BIN/nightfall"
 
@@ -31,7 +31,8 @@ if ! grep -q 'HOME/.local/bin' "$PROFILE"; then
   echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$PROFILE"
 fi
 
-echo -e "${GREEN}NIGHTFALL installed successfully.${RESET}"
+python -m py_compile "$ROOT"/nightfall.py "$ROOT"/nightfall/*.py
+echo -e "${GREEN}NIGHTFALL 2.0 installed.${RESET}"
 echo "Restart Termux or run: source ~/.bashrc"
-echo "Launch with: nightfall"
-echo "Optional Bluetooth: install the Termux:API Android app, then run pkg install termux-api"
+echo "Then run: nightfall"
+echo "No Docker, root, API key, or pip packages are required."
