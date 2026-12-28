@@ -1,33 +1,50 @@
 # NIGHTFALL
 
-**Android security research. Directly from your terminal.**
+### Defensive security operations. Built for Android. Powered by OverStudio.
 
-NIGHTFALL is an original, lightweight security research toolkit by **OverStudio**, built for Android devices running Termux. No Docker, no root, no local AI model, and no mandatory API key.
+NIGHTFALL is an original Termux-first security research and assessment platform. It brings engagement management, explicit target scope, specialist check modules, evidence storage, and reporting into one lightweight CLI.
 
-> **Authorization first:** Use NIGHTFALL only on devices, networks, and domains you own or have explicit permission to assess.
+[![Platform](https://img.shields.io/badge/platform-Android%20%7C%20Termux-black)](https://termux.dev/)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-blue)](https://python.org/)
+[![License](https://img.shields.io/badge/license-MIT-red)](LICENSE)
+[![Security](https://img.shields.io/badge/focus-defensive%20security-darkgreen)](SECURITY.md)
 
-![Platform](https://img.shields.io/badge/platform-Termux%20%7C%20Android-black)
-![Python](https://img.shields.io/badge/python-3.10%2B-blue)
-![License](https://img.shields.io/badge/license-MIT-red)
+> Use only on systems, networks, and domains you own or have explicit written permission to assess.
 
-## Features
+## Why NIGHTFALL?
 
-| Module | What it does |
+Most mobile security utilities are isolated commands. NIGHTFALL organizes authorized work into engagements: define scope, run specialist checks, preserve evidence, review findings, and export a report.
+
+- **Termux-native:** no Docker, root, desktop, or local model required.
+- **Scope-first:** target-facing checks require an explicit allow-list.
+- **Specialist architecture:** coordinator, recon, web audit, TLS audit, Blue Cell, verifier, and reporter roles.
+- **Evidence-backed:** results are stored in a local SQLite workspace.
+- **Portable:** Python standard library; no mandatory pip dependencies.
+- **Extensible foundation:** plugin manifests are discoverable without executing untrusted code.
+
+## Feature map
+
+| Area | NIGHTFALL capability |
 |---|---|
-| Device | Displays Android / Termux environment details |
-| Network | Reads local routes and the OS neighbor cache (passive) |
-| Bluetooth | Uses Android's Termux:API discovery, when installed and permitted |
-| DNS | Resolves hostnames and displays returned addresses |
-| HTTP | Reviews common defensive HTTP response headers |
-| TLS | Checks a site's TLS version and certificate |
-| Reports | Exports results as timestamped JSON files |
+| Engagements | Create and track separate assessment workspaces |
+| Rules of engagement | Explicit hostname, IP, and operator-supplied CIDR scope |
+| Recon | DNS resolution for approved targets |
+| Web audit | HTTPS response and defensive header review |
+| TLS audit | Certificate-chain validation and negotiated TLS details |
+| Blue Cell | Local Android / Termux posture and route metadata |
+| Evidence | SQLite findings with timestamps and source agent |
+| Reports | Markdown reports with severity summaries and evidence |
+| Agents | Specialist registry and workflow-oriented architecture |
+| Plugins | Safe manifest discovery; no automatic plugin execution |
+| CLI | Interactive terminal menu plus direct commands |
 
 ## Install on Termux
 
-Install [Termux](https://github.com/termux/termux-app) from a trusted source, open it, then run:
+Install Termux from a trusted distribution source. Open it and run:
 
 ```bash
-pkg update -y && pkg install -y git python iproute2
+pkg update -y
+pkg install -y git python
 git clone https://github.com/zynoveros-web/NightFall.git
 cd NightFall
 chmod +x install.sh
@@ -36,62 +53,98 @@ source ~/.bashrc
 nightfall
 ```
 
-If you use Zsh, restart your shell or add `$HOME/.local/bin` to your PATH in `~/.zshrc`.
+## Quick start
+
+Initialize the local workspace:
+
+```bash
+nightfall init
+nightfall doctor
+nightfall agents
+```
+
+Create an engagement:
+
+```bash
+nightfall engage create --name "Authorized home lab"
+``
+
+Add the exact target you are authorized to assess. Replace the example with your own lab hostname:
+
+```bash
+nightfall scope add --engagement 1 --target lab.example
+``
+
+Run the assessment:
+
+```bash
+nightfall assess --engagement 1 --target lab.example
+nightfall status --engagement 1
+nightfall report --engagement 1
+```
+
+Reports are saved under `~/.nightfall/reports/`. The database is stored in `~/.nightfall/nightfall.db`. Set `NIGHTFALL_HOME` to use another workspace location.
 
 ## Commands
 
-```bash
-nightfall                 # Interactive terminal menu
-nightfall device          # Android / Termux information
-nightfall network         # Passive local network information
-nightfall bluetooth       # Bluetooth discovery (optional)
-nightfall dns example.com
-nightfall headers https://example.com
-nightfall tls example.com
+| Command | Description |
+|---|---|
+| `nightfall` | Interactive terminal menu |
+| `nightfall init` | Initialize workspace |
+| `nightfall doctor` | Inspect local runtime and device posture |
+| `nightfall agents` | List specialist modules |
+| `nightfall engage create --name NAME` | Create an engagement |
+| `nightfall scope add --engagement ID --target TARGET` | Add approved scope |
+| `nightfall assess --engagement ID --target TARGET` | Run non-invasive checks |
+| `nightfall status` | List engagements |
+| `nightfall status --engagement ID` | Inspect one engagement |
+| `nightfall report --engagement ID` | Export Markdown report |
+| `nightfall plugins` | List plugin manifests |
+
+## Architecture
+
+See [Architecture](docs/ARCHITECTURE.md), [Operator Guide](docs/OPERATIONS.md), and [Plugin Contract](docs/PLUGIN_API.md).
+
+```text
+NIGHTFALL
+├── Coordinator
+├── Recon Agent
+├── Web Audit Agent
+├── TLS Audit Agent
+├── Blue Cell Agent
+├── Finding Verifier
+├── Report Agent
+└── Local Workspace (SQLite)
 ```
-
-Reports are saved under `reports/` in the repository directory.
-
-## Optional Bluetooth support
-
-1. Install the **Termux:API** Android companion app from the same trusted distribution source as Termux.
-2. In Termux, run:
-
-```bash
-pkg install termux-api
-```
-
-3. Grant nearby-device / Bluetooth permissions in Android settings.
-4. Run `nightfall bluetooth`.
-
-Android version, device hardware, companion-app compatibility, and permissions can affect scan availability. NIGHTFALL does not bypass Android permissions.
-
-## Uninstall
-
-```bash
-rm -f "$HOME/.local/bin/nightfall"
-``
-
-Then remove the cloned `NightFall` directory if you no longer need it.
 
 ## Roadmap
 
-- [x] Termux-native Python CLI
-- [x] Device and environment inspection
-- [x] Passive local network inspection
-- [x] DNS, HTTP header, and TLS checks
-- [x] JSON report export
-- [ ] Richer report summaries
-- [ ] Safer, scoped network inventory for explicitly authorized LANs
-- [ ] Offline help and diagnostics
-- [ ] Plugin interface for additional defensive checks
+- [x] Termux-first installation
+- [x] Engagement and scope management
+- [x] Specialist agent registry
+- [x] DNS, HTTPS header, and TLS checks
+- [x] Local SQLite evidence store
+- [x] Markdown assessment reports
+- [x] Basic CI and unit tests
+- [ ] Rich terminal dashboard and progress display
+- [ ] More defensive Android posture checks
+- [ ] Structured CVE advisory enrichment
+- [ ] Signed report bundles
+- [ ] Explicitly approved plugin execution sandbox
+- [ ] Optional AI provider adapter for report explanation
 
-## Scope
+Roadmap items are plans, not claims of shipped functionality.
 
-NIGHTFALL v1.0 is a defensive, non-invasive toolkit. It does **not** include exploitation, credential attacks, stealth, persistence, unauthorized access, or command-and-control features.
+## Security boundaries
+
+NIGHTFALL v2.0 is a non-invasive defensive platform. It does not implement autonomous exploitation, credential attacks, stealth, persistence, lateral movement, or command-and-control. Agents do not execute arbitrary shell commands. Every target assessment must pass the engagement scope gate.
+
+See [SECURITY.md](SECURITY.md) and [Contributing](CONTRIBUTING.md).
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
 
-**NIGHTFALL — See clearly. Secure responsibly.**
+---
+
+**NIGHTFALL by OverStudio — See clearly. Secure responsibly.**
