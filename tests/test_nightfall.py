@@ -13,7 +13,7 @@ from nightfall import __version__
 
 class NightfallTests(unittest.TestCase):
     def test_version_three(self):
-        self.assertEqual(__version__, "3.0.0")
+        self.assertEqual(__version__, "3.1.0")
 
     def test_normalize_hostname(self):
         self.assertEqual(normalize_target("https://Example.com/path"), "example.com")
