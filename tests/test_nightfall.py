@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from nightfall.scope import normalize_target, target_in_scope, require_scope
+from nightfall.scope import normalize_target, normalize_scope_entry, target_in_scope, require_scope
 from nightfall.store import connect
 from nightfall.report import render
 from nightfall.agents import verify_findings
@@ -27,6 +27,9 @@ class NightfallTests(unittest.TestCase):
 
     def test_scope_accepts_explicit_cidr(self):
         self.assertTrue(target_in_scope("192.0.2.5", ["192.0.2.0/24"]))
+
+    def test_scope_entry_preserves_cidr(self):
+        self.assertEqual(normalize_scope_entry("192.0.2.0/24"), "192.0.2.0/24")
 
     def test_cidr_does_not_authorize_hostname(self):
         self.assertFalse(target_in_scope("lab.example", ["192.0.2.0/24"]))
