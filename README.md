@@ -2,7 +2,7 @@
 
 ### AI-coordinated defensive security. Built for Android. Powered by OverStudio.
 
-NIGHTFALL is an original Termux-first AI-assisted security assessment platform. Its model-driven coordinator plans tasks, selects bounded specialist tools, reviews evidence, and creates reports inside an explicit operator-approved scope.
+NIGHTFALL is an original Termux-first defensive security platform with a built-in no-key specialist-agent team. Its deterministic coordinator routes tasks to local defensive agents, reviews evidence, and creates reports inside an explicit operator-approved scope. An optional model adapter remains available, but is not required.
 
 [![Platform](https://img.shields.io/badge/platform-Android%20%7C%20Termux-black)](https://termux.dev/)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue)](https://python.org/)
@@ -19,7 +19,8 @@ Most mobile security utilities are isolated commands. NIGHTFALL organizes author
 - **Scope-first:** target-facing checks require an explicit allow-list.
 - **Specialist architecture:** coordinator, recon, web audit, TLS audit, Blue Cell, verifier, and reporter roles.
 - **Evidence-backed:** results are stored in a local SQLite workspace.
-- **AI coordinator:** model-driven task planning and specialist tool orchestration through an OpenAI-compatible provider.
+- **No-key agent team:** local Coordinator, Recon, Blue Cell, Network, Web/TLS, Verifier, and Reporter workflows run without API keys or a local language model.
+- **Optional model adapter:** external model integration is disabled unless an operator configures it.
 - **Bounded tools:** the AI cannot run arbitrary shell commands or widen scope; target checks require per-run operator approval.
 - **Portable:** Python standard library; no mandatory pip dependencies.
 - **Extensible foundation:** plugin manifests are discoverable without executing untrusted code.
@@ -37,7 +38,7 @@ Most mobile security utilities are isolated commands. NIGHTFALL organizes author
 | Blue Cell | Local Android / Termux posture, passive network cache, and optional Bluetooth discovery |
 | Evidence | SQLite findings with timestamps and source agent |
 | Reports | Markdown reports with severity summaries and evidence |
-| AI coordinator | Tool-using task planning, evidence review, and reporting with bounded permissions |
+| Local agent team | Rule-based coordination, device/network posture, in-scope checks, finding review, and reports without API keys |
 | Plugins | Safe manifest discovery; no automatic plugin execution |
 | CLI | Interactive terminal menu plus direct commands |
 | CI | Python unit tests and CodeQL workflow |
@@ -102,6 +103,7 @@ Reports are saved under ~/.nightfall/reports/. The database is stored in ~/.nigh
 | nightfall network | Read local routes and neighbor cache (passive only) |
 | nightfall bluetooth | Discover nearby Bluetooth devices through optional Termux:API |
 | nightfall agents | List specialist modules |
+| nightfall update | Check GitHub and apply a safe fast-forward update |
 | nightfall engage create --name NAME | Create an engagement |
 | nightfall scope add --engagement ID --target TARGET | Add approved scope |
 | nightfall plan --engagement ID | Preview assessment workflow |
@@ -116,21 +118,25 @@ Reports are saved under ~/.nightfall/reports/. The database is stored in ~/.nigh
 | nightfall agent --engagement ID --task TEXT --approve | Allow in-scope non-invasive target checks for this run |
 | nightfall plugins | List plugin manifests |
 
-## AI agent mode
+## Local agent team (no API key)
 
-Configure an OpenAI-compatible chat-completions provider as described in [AI Agents](docs/AI_AGENTS.md) and [Model Providers](docs/MODELS.md). Then ask NIGHTFALL to coordinate a task:
+NIGHTFALL runs deterministic local agents by default. No account, API key, subscription, or local language model is required. Ask the coordinator to route a task:
 
 ```bash
 nightfall agent --engagement 1 --task "Inspect my engagement, review current findings, and recommend defensive improvements."
 ```
 
-This mode is read-only by default. To authorize the existing non-invasive checks against targets already in the engagement allow-list for this run, add `--approve`:
+Local workflows are read-only by default. To authorize the existing non-invasive checks against targets already in the engagement allow-list for this run, add `--approve`:
 
 ```bash
 nightfall agent --engagement 1 --task "Assess the approved lab target, review evidence, and write a report." --approve
 ```
 
-The AI cannot add scope, run arbitrary shell commands, exploit systems, or perform credential attacks. Tool calls are bounded and logged in the terminal. See [AI Agent Runtime](docs/AI_AGENTS.md).
+The coordinator cannot add scope or run arbitrary shell commands. Target checks require explicit per-run approval and remain limited to the engagement allow-list. These built-in agents use predefined logic; they are not a generative AI brain. An optional model mode is available only if explicitly configured. See [AI Agent Runtime](docs/AI_AGENTS.md).
+
+## Automatic GitHub updates
+
+On each NIGHTFALL launch, the updater checks the `main` branch when the installation is a Git clone and a network connection is available. If GitHub has a newer revision, NIGHTFALL warns the operator, refuses to overwrite uncommitted local edits, performs a `git pull --ff-only`, then replaces the old CLI process with the updated version before continuing the requested command. It never kills other NIGHTFALL sessions. Disable automatic checks with `export NIGHTFALL_AUTO_UPDATE=0`; run `nightfall update` for a manual check. Updates are sourced from this repository, so use only a trusted installation.
 
 ## Optional AI explanations
 
@@ -196,4 +202,4 @@ MIT. See [LICENSE](LICENSE).
 
 ---
 
-**NIGHTFALL 3.0 by OverStudio — Think clearly. Secure responsibly.**
+**NIGHTFALL 3.1 by OverStudio — Think clearly. Secure responsibly.**
