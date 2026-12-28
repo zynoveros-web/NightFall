@@ -3,7 +3,7 @@ import argparse,datetime as dt,json,sys,os
 from . import __version__
 from .store import connect,data_dir
 from .scope import normalize_target,require_scope
-from .agents import AGENTS,assess_target,local_posture
+from .agents import AGENTS,assess_target,local_posture,verify_findings
 from .report import save_report
 from .plugins import list_plugins
 from .llm import model_status,explain_findings
@@ -31,11 +31,11 @@ def assess(eid,target):
  allowed=[r["target"] for r in db.execute("SELECT target FROM scope WHERE engagement_id=?",(eid,))]
  if not allowed: db.close(); raise PermissionError("No approved scope. Add an exact authorized target first.")
  target=require_scope(target,allowed); print(f"{RED}Assessing {target} with non-invasive checks{RESET}")
- results=assess_target(target,allowed)
+ results=verify_findings(assess_target(target,allowed))
  for x in results:
-  db.execute("INSERT INTO findings(engagement_id,target,agent,title,severity,detail,evidence,created_at) VALUES(?,?,?,?,?,?,?,?)",(eid,x["target"],x["agent"],x["title"],x["severity"],x["detail"],x["evidence"],x["created_at"]))
-  print(f" [{x['severity']}] {x['title']} ({x['agent']})")
- db.commit(); db.close(); print(f"Stored {len(results)} evidence-backed result(s).")
+  db.execute("INSERT INTO findings(engagement_id,target,agent,title,severity,detail,evidence,created_at,verification_status) VALUES(?,?,?,?,?,?,?,?,?)",(eid,x["target"],x["agent"],x["title"],x["severity"],x["detail"],x["evidence"],x["created_at"],x["verification_status"]))
+  print(f" [{x['severity']}] {x['title']} ({x['agent']}) — {x['verification_status']}")
+ db.commit(); db.close(); print(f"Stored {len(results)} evidence-reviewed result(s).")
 def status(eid=None):
  db=connect()
  if eid:
@@ -59,26 +59,22 @@ def plan(eid):
  if not e: db.close(); raise ValueError("Engagement not found.")
  targets=[x["target"] for x in db.execute("SELECT target FROM scope WHERE engagement_id=?",(eid,))]; db.close()
  print(f"Assessment plan for #{eid}: {e['name']}")
- if not targets: print("  BLOCKED: add explicitly authorized targets first."); return
- print("  1. Verify operator-approved scope")
+ if not targets: print(" BLOCKED: add explicitly authorized targets first."); return
+ print(" 1. Verify operator-approved scope")
  for target in targets:
-  print(f"  2. DNS metadata for {target}")
-  print(f"  3. HTTPS response-header review for {target} (no redirects followed)")
-  print(f"  4. TLS certificate validation for {target}")
- print("  5. Store evidence, review uncertainty, and generate report")
+  print(f" 2. DNS metadata for {target}")
+  print(f" 3. HTTPS response-header review for {target} (no redirects followed)")
+  print(f" 4. TLS certificate validation for {target}")
+ print(" 5. Review evidence completeness and generate report")
 def explain(eid,send):
  db=connect(); e=db.execute("SELECT id,name FROM engagements WHERE id=?",(eid,)).fetchone()
  if not e: db.close(); raise ValueError("Engagement not found.")
  findings=[dict(x) for x in db.execute("SELECT target,severity,title,detail FROM findings WHERE engagement_id=? ORDER BY id",(eid,))]; db.close()
  if not findings: print("No findings to explain yet."); return
- state=model_status()
- print("Configured model:",state["model"] or "not set")
- print("Provider:",state["base_url"])
- print(f"Finding records selected: {len(findings)}")
+ state=model_status(); print("Configured model:",state["model"] or "not set"); print("Provider:",state["base_url"]); print(f"Finding records selected: {len(findings)}")
  if not send:
-  print("Preview only. No data was sent. Add --send to transmit finding titles and descriptions to your configured provider.")
-  print("See docs/MODELS.md for configuration and privacy details.")
-  return
+  print("Preview only. No data was sent. Add --send to transmit finding metadata to your configured provider.")
+  print("See docs/MODELS.md for configuration and privacy details."); return
  print("Sending finding titles and descriptions to the configured model provider...")
  print(explain_findings(findings))
 def menu():
@@ -103,7 +99,7 @@ def main(argv=None):
  sc=sub.add_parser("scope"); scs=sc.add_subparsers(dest="action"); ad=scs.add_parser("add"); ad.add_argument("--engagement",type=int,required=True); ad.add_argument("--target",required=True)
  a=sub.add_parser("assess"); a.add_argument("--engagement",type=int,required=True); a.add_argument("--target",required=True)
  pl=sub.add_parser("plan"); pl.add_argument("--engagement",type=int,required=True)
- ex=sub.add_parser("explain"); ex.add_argument("--engagement",type=int,required=True); ex.add_argument("--send",action="store_true",help="send finding titles and descriptions to the configured model provider")
+ ex=sub.add_parser("explain"); ex.add_argument("--engagement",type=int,required=True); ex.add_argument("--send",action="store_true",help="send finding titles and descriptions to configured model provider")
  st=sub.add_parser("status"); st.add_argument("--engagement",type=int)
  rp=sub.add_parser("report"); rp.add_argument("--engagement",type=int,required=True)
  args=p.parse_args(argv)
