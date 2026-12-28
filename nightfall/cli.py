@@ -7,6 +7,7 @@ from .agents import AGENTS,assess_target,local_posture,verify_findings,network_p
 from .report import save_report
 from .plugins import list_plugins
 from .llm import model_status,explain_findings
+from .agent_runtime import run_agent
 RED="\033[91m"; WHITE="\033[97m"; GRAY="\033[90m"; RESET="\033[0m"; BOLD="\033[1m"
 def banner():
  print(f"""{RED}{BOLD}
@@ -77,6 +78,16 @@ def explain(eid,send):
   print("See docs/MODELS.md for configuration and privacy details."); return
  print("Sending finding titles and descriptions to the configured model provider...")
  print(explain_findings(findings))
+def agent_command(eid,task,approved):
+ print(f"{RED}NIGHTFALL AI coordinator — engagement #{eid}{RESET}")
+ print("Target-facing checks approved for this run:", "YES" if approved else "NO")
+ for item in run_agent(eid,task,approved):
+  if item["type"]=="tool":
+   print(f"\\n[{item['name']}]")
+   print(json.dumps(item["output"],indent=2,ensure_ascii=False,default=str))
+  else:
+   print(f"\\n{item['type'].upper()}:")
+   print(item["content"])
 def menu():
  while True:
   banner(); print("[1] Initialize workspace  [2] Specialist agents  [3] Device posture  [4] Engagements  [5] Network  [6] Bluetooth  [0] Exit")
@@ -102,6 +113,7 @@ def main(argv=None):
  a=sub.add_parser("assess"); a.add_argument("--engagement",type=int,required=True); a.add_argument("--target",required=True)
  pl=sub.add_parser("plan"); pl.add_argument("--engagement",type=int,required=True)
  ex=sub.add_parser("explain"); ex.add_argument("--engagement",type=int,required=True); ex.add_argument("--send",action="store_true",help="send finding titles and descriptions to configured model provider")
+ ag=sub.add_parser("agent",help="run the bounded AI security coordinator"); ag.add_argument("--engagement",type=int,required=True); ag.add_argument("--task",required=True); ag.add_argument("--approve",action="store_true",help="allow in-scope non-invasive target checks for this run")
  st=sub.add_parser("status"); st.add_argument("--engagement",type=int)
  rp=sub.add_parser("report"); rp.add_argument("--engagement",type=int,required=True)
  args=p.parse_args(argv)
@@ -121,6 +133,7 @@ def main(argv=None):
   elif args.command=="assess": assess(args.engagement,args.target)
   elif args.command=="plan": plan(args.engagement)
   elif args.command=="explain": explain(args.engagement,args.send)
+  elif args.command=="agent": agent_command(args.engagement,args.task,args.approve)
   elif args.command=="status": status(args.engagement)
   elif args.command=="report": report(args.engagement)
   else: p.print_help()
