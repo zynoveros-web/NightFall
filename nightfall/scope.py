@@ -13,6 +13,11 @@ def normalize_target(value):
     try: return str(ipaddress.ip_address(host))
     except ValueError: return host.encode("idna").decode("ascii")
 
+def normalize_scope_entry(value):
+    raw=value.strip()
+    try: return str(ipaddress.ip_network(raw,strict=False))
+    except ValueError: return normalize_target(raw)
+
 def target_in_scope(target,allowed):
     host=normalize_target(target)
     for item in allowed:
