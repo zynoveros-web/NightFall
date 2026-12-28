@@ -98,7 +98,8 @@ Reports are saved under ~/.nightfall/reports/. The database is stored in ~/.nigh
 | nightfall | Interactive terminal menu |
 | nightfall init | Initialize workspace |
 | nightfall doctor | Inspect local runtime and device posture |
-| nightfall network | Read local routes and neighbor cache (passive only) |\n| nightfall bluetooth | Discover nearby Bluetooth devices through optional Termux:API |
+| nightfall network | Read local routes and neighbor cache (passive only) |
+| nightfall bluetooth | Discover nearby Bluetooth devices through optional Termux:API |
 | nightfall agents | List specialist modules |
 | nightfall engage create --name NAME | Create an engagement |
 | nightfall scope add --engagement ID --target TARGET | Add approved scope |
