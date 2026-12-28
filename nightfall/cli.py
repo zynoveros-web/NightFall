@@ -1,0 +1,96 @@
+"""NIGHTFALL command line interface."""
+import argparse,datetime as dt,json,sys,os
+from . import __version__
+from .store import connect,data_dir
+from .scope import normalize_target,require_scope
+from .agents import AGENTS,assess_target,local_posture
+from .report import save_report
+from .plugins import list_plugins
+RED="\033[91m"; WHITE="\033[97m"; GRAY="\033[90m"; RESET="\033[0m"; BOLD="\033[1m"
+def banner():
+ print(f"""{RED}{BOLD}
+ _   _ ___ ____ _   _ _____ _____ ____  _    _     _
+| \\ | |_ _/ ___| | | |_   _|  ___/ ___|| |  | |   | |
+|  \\| || | |  _| |_| | | | | |_  \\___ \\| |  | |   | |
+| |\\  || | |_| |  _  | | | |  _|  ___) | |__| |___| |
+|_| \\_|___\\____|_| |_| |_| |_|   |____/|____|_____/_|
+{RESET}{WHITE} DEFENSIVE SECURITY OPERATIONS PLATFORM{RESET}
+{GRAY} v{__version__} • OverStudio • Termux-first{RESET}""")
+def init_db():
+ db=connect(); db.close(); print(f"Workspace initialized: {data_dir()}")
+def create_engagement(name):
+ db=connect(); cur=db.execute("INSERT INTO engagements(name,created_at) VALUES(?,?)",(name,dt.datetime.now(dt.timezone.utc).isoformat())); db.commit(); print(f"Created engagement #{cur.lastrowid}: {name}"); db.close()
+def add_scope(eid,target):
+ target=normalize_target(target); db=connect()
+ if not db.execute("SELECT id FROM engagements WHERE id=?",(eid,)).fetchone(): db.close(); raise ValueError(f"Engagement #{eid} does not exist.")
+ db.execute("INSERT OR IGNORE INTO scope(engagement_id,target,added_at) VALUES(?,?,?)",(eid,target,dt.datetime.now(dt.timezone.utc).isoformat())); db.commit(); db.close(); print(f"Approved scope added: {target}")
+def assess(eid,target):
+ db=connect(); e=db.execute("SELECT * FROM engagements WHERE id=?",(eid,)).fetchone()
+ if not e: db.close(); raise ValueError(f"Engagement #{eid} does not exist.")
+ allowed=[r["target"] for r in db.execute("SELECT target FROM scope WHERE engagement_id=?",(eid,))]
+ if not allowed: db.close(); raise PermissionError("No approved scope. Add an exact authorized target first.")
+ target=require_scope(target,allowed); print(f"{RED}Assessing {target} with non-invasive checks{RESET}")
+ results=assess_target(target,allowed)
+ for x in results:
+  db.execute("INSERT INTO findings(engagement_id,target,agent,title,severity,detail,evidence,created_at) VALUES(?,?,?,?,?,?,?,?)",(eid,x["target"],x["agent"],x["title"],x["severity"],x["detail"],x["evidence"],x["created_at"]))
+  print(f" [{x['severity']}] {x['title']} ({x['agent']})")
+ db.commit(); db.close(); print(f"Stored {len(results)} evidence-backed result(s).")
+def status(eid=None):
+ db=connect()
+ if eid:
+  e=db.execute("SELECT * FROM engagements WHERE id=?",(eid,)).fetchone()
+  if not e: db.close(); raise ValueError("Engagement not found.")
+  print(f"Engagement #{e['id']} — {e['name']} [{e['status']}]")
+  for x in db.execute("SELECT target FROM scope WHERE engagement_id=?",(eid,)): print("  scope:",x["target"])
+  n=db.execute("SELECT COUNT(*) n FROM findings WHERE engagement_id=?",(eid,)).fetchone()["n"]; print("  findings:",n)
+ else:
+  for e in db.execute("SELECT * FROM engagements ORDER BY id DESC"):
+   n=db.execute("SELECT COUNT(*) n FROM findings WHERE engagement_id=?",(e["id"],)).fetchone()["n"]; print(f"#{e['id']} {e['name']} [{e['status']}] {n} findings")
+ db.close()
+def report(eid):
+ db=connect(); e=db.execute("SELECT * FROM engagements WHERE id=?",(eid,)).fetchone()
+ if not e: db.close(); raise ValueError("Engagement not found.")
+ engagement=dict(e); scope=[dict(x) for x in db.execute("SELECT target FROM scope WHERE engagement_id=?",(eid,))]
+ findings=[dict(x) for x in db.execute("SELECT * FROM findings WHERE engagement_id=? ORDER BY id",(eid,))]
+ db.close(); print("Report written:",save_report(engagement,scope,findings))
+def menu():
+ while True:
+  banner(); print("[1] Initialize workspace  [2] Specialist agents  [3] Device posture  [4] Engagements  [0] Exit")
+  try: choice=input(f"{RED}nightfall>{RESET} ").strip()
+  except (EOFError,KeyboardInterrupt): print(); return
+  if choice=="0": return
+  if choice=="1": init_db()
+  elif choice=="2":
+   for a in AGENTS: print(f" {a['id']:14} {a['name']} — {a['role']}")
+  elif choice=="3": print(json.dumps(local_posture(),indent=2))
+  elif choice=="4": status()
+  else: print("Use 'nightfall --help' for commands.")
+  input("Press Enter to continue...")
+def main(argv=None):
+ p=argparse.ArgumentParser(prog="nightfall",description="NIGHTFALL defensive security operations platform")
+ p.add_argument("--version",action="version",version=f"NIGHTFALL {__version__}")
+ sub=p.add_subparsers(dest="command")
+ sub.add_parser("init"); sub.add_parser("agents"); sub.add_parser("doctor"); sub.add_parser("plugins")
+ en=sub.add_parser("engage"); ens=en.add_subparsers(dest="action"); cr=ens.add_parser("create"); cr.add_argument("--name",required=True)
+ sc=sub.add_parser("scope"); scs=sc.add_subparsers(dest="action"); ad=scs.add_parser("add"); ad.add_argument("--engagement",type=int,required=True); ad.add_argument("--target",required=True)
+ a=sub.add_parser("assess"); a.add_argument("--engagement",type=int,required=True); a.add_argument("--target",required=True)
+ st=sub.add_parser("status"); st.add_argument("--engagement",type=int)
+ rp=sub.add_parser("report"); rp.add_argument("--engagement",type=int,required=True)
+ args=p.parse_args(argv)
+ try:
+  if not args.command: menu()
+  elif args.command=="init": init_db()
+  elif args.command=="agents":
+   for x in AGENTS: print(f"{x['id']:14} {x['name']} — {x['role']}")
+  elif args.command=="doctor": print(json.dumps({"python":sys.version,"workspace":str(data_dir()),"termux":bool(os.environ.get("TERMUX_VERSION")),"posture":local_posture()},indent=2))
+  elif args.command=="plugins":
+   items=list_plugins(); print(json.dumps(items,indent=2) if items else "No plugins installed. See docs/PLUGIN_API.md.")
+  elif args.command=="engage" and args.action=="create": create_engagement(args.name)
+  elif args.command=="scope" and args.action=="add": add_scope(args.engagement,args.target)
+  elif args.command=="assess": assess(args.engagement,args.target)
+  elif args.command=="status": status(args.engagement)
+  elif args.command=="report": report(args.engagement)
+  else: p.print_help()
+ except (ValueError,PermissionError,OSError) as exc: print(f"{RED}Error: {exc}{RESET}",file=sys.stderr); return 2
+ return 0
+if __name__=="__main__": raise SystemExit(main())
