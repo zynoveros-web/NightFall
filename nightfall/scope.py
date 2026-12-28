@@ -16,12 +16,17 @@ def normalize_target(value):
 def target_in_scope(target,allowed):
     host=normalize_target(target)
     for item in allowed:
-        entry=normalize_target(item)
-        if host==entry: return True
+        raw=item.strip()
         try:
-            if ipaddress.ip_address(host) in ipaddress.ip_network(entry,strict=False): return True
+            network=ipaddress.ip_network(raw,strict=False)
+            try:
+                if ipaddress.ip_address(host) in network: return True
+            except ValueError:
+                pass
+            continue
         except ValueError:
             pass
+        if host==normalize_target(raw): return True
     return False
 
 def require_scope(target,allowed):
