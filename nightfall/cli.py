@@ -6,6 +6,7 @@ from .scope import normalize_target,require_scope
 from .agents import AGENTS,assess_target,local_posture
 from .report import save_report
 from .plugins import list_plugins
+from .llm import model_status,explain_findings
 RED="\033[91m"; WHITE="\033[97m"; GRAY="\033[90m"; RESET="\033[0m"; BOLD="\033[1m"
 def banner():
  print(f"""{RED}{BOLD}
@@ -53,6 +54,33 @@ def report(eid):
  engagement=dict(e); scope=[dict(x) for x in db.execute("SELECT target FROM scope WHERE engagement_id=?",(eid,))]
  findings=[dict(x) for x in db.execute("SELECT * FROM findings WHERE engagement_id=? ORDER BY id",(eid,))]
  db.close(); print("Report written:",save_report(engagement,scope,findings))
+def plan(eid):
+ db=connect(); e=db.execute("SELECT * FROM engagements WHERE id=?",(eid,)).fetchone()
+ if not e: db.close(); raise ValueError("Engagement not found.")
+ targets=[x["target"] for x in db.execute("SELECT target FROM scope WHERE engagement_id=?",(eid,))]; db.close()
+ print(f"Assessment plan for #{eid}: {e['name']}")
+ if not targets: print("  BLOCKED: add explicitly authorized targets first."); return
+ print("  1. Verify operator-approved scope")
+ for target in targets:
+  print(f"  2. DNS metadata for {target}")
+  print(f"  3. HTTPS response-header review for {target} (no redirects followed)")
+  print(f"  4. TLS certificate validation for {target}")
+ print("  5. Store evidence, review uncertainty, and generate report")
+def explain(eid,send):
+ db=connect(); e=db.execute("SELECT id,name FROM engagements WHERE id=?",(eid,)).fetchone()
+ if not e: db.close(); raise ValueError("Engagement not found.")
+ findings=[dict(x) for x in db.execute("SELECT target,severity,title,detail FROM findings WHERE engagement_id=? ORDER BY id",(eid,))]; db.close()
+ if not findings: print("No findings to explain yet."); return
+ state=model_status()
+ print("Configured model:",state["model"] or "not set")
+ print("Provider:",state["base_url"])
+ print(f"Finding records selected: {len(findings)}")
+ if not send:
+  print("Preview only. No data was sent. Add --send to transmit finding titles and descriptions to your configured provider.")
+  print("See docs/MODELS.md for configuration and privacy details.")
+  return
+ print("Sending finding titles and descriptions to the configured model provider...")
+ print(explain_findings(findings))
 def menu():
  while True:
   banner(); print("[1] Initialize workspace  [2] Specialist agents  [3] Device posture  [4] Engagements  [0] Exit")
@@ -70,10 +98,12 @@ def main(argv=None):
  p=argparse.ArgumentParser(prog="nightfall",description="NIGHTFALL defensive security operations platform")
  p.add_argument("--version",action="version",version=f"NIGHTFALL {__version__}")
  sub=p.add_subparsers(dest="command")
- sub.add_parser("init"); sub.add_parser("agents"); sub.add_parser("doctor"); sub.add_parser("plugins")
+ sub.add_parser("init"); sub.add_parser("agents"); sub.add_parser("doctor"); sub.add_parser("plugins"); sub.add_parser("models")
  en=sub.add_parser("engage"); ens=en.add_subparsers(dest="action"); cr=ens.add_parser("create"); cr.add_argument("--name",required=True)
  sc=sub.add_parser("scope"); scs=sc.add_subparsers(dest="action"); ad=scs.add_parser("add"); ad.add_argument("--engagement",type=int,required=True); ad.add_argument("--target",required=True)
  a=sub.add_parser("assess"); a.add_argument("--engagement",type=int,required=True); a.add_argument("--target",required=True)
+ pl=sub.add_parser("plan"); pl.add_argument("--engagement",type=int,required=True)
+ ex=sub.add_parser("explain"); ex.add_argument("--engagement",type=int,required=True); ex.add_argument("--send",action="store_true",help="send finding titles and descriptions to the configured model provider")
  st=sub.add_parser("status"); st.add_argument("--engagement",type=int)
  rp=sub.add_parser("report"); rp.add_argument("--engagement",type=int,required=True)
  args=p.parse_args(argv)
@@ -85,12 +115,15 @@ def main(argv=None):
   elif args.command=="doctor": print(json.dumps({"python":sys.version,"workspace":str(data_dir()),"termux":bool(os.environ.get("TERMUX_VERSION")),"posture":local_posture()},indent=2))
   elif args.command=="plugins":
    items=list_plugins(); print(json.dumps(items,indent=2) if items else "No plugins installed. See docs/PLUGIN_API.md.")
+  elif args.command=="models": print(json.dumps(model_status(),indent=2)); print("See docs/MODELS.md.")
   elif args.command=="engage" and args.action=="create": create_engagement(args.name)
   elif args.command=="scope" and args.action=="add": add_scope(args.engagement,args.target)
   elif args.command=="assess": assess(args.engagement,args.target)
+  elif args.command=="plan": plan(args.engagement)
+  elif args.command=="explain": explain(args.engagement,args.send)
   elif args.command=="status": status(args.engagement)
   elif args.command=="report": report(args.engagement)
   else: p.print_help()
- except (ValueError,PermissionError,OSError) as exc: print(f"{RED}Error: {exc}{RESET}",file=sys.stderr); return 2
+ except (ValueError,PermissionError,OSError,RuntimeError) as exc: print(f"{RED}Error: {exc}{RESET}",file=sys.stderr); return 2
  return 0
 if __name__=="__main__": raise SystemExit(main())
