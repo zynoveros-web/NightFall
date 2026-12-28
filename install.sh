@@ -32,7 +32,7 @@ if ! grep -q 'HOME/.local/bin' "$PROFILE"; then
 fi
 
 python -m py_compile "$ROOT"/nightfall.py "$ROOT"/nightfall/*.py
-echo -e "${GREEN}NIGHTFALL 2.0 installed.${RESET}"
+echo -e "${GREEN}NIGHTFALL 3.1 installed.${RESET}"
 echo "Restart Termux or run: source ~/.bashrc"
 echo "Then run: nightfall"
 echo "No Docker, root, API key, or pip packages are required."
