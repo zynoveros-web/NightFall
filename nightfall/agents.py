@@ -7,13 +7,18 @@ AGENTS=[
  {"id":"web_audit","name":"Web Audit Agent","role":"Defensive HTTP response-header review"},
  {"id":"tls_audit","name":"TLS Audit Agent","role":"Certificate and TLS validation"},
  {"id":"blue_cell","name":"Blue Cell Agent","role":"Local Android and Termux posture"},
- {"id":"verifier","name":"Finding Verifier","role":"Evidence completeness and uncertainty review"},
+ {"id":"verifier","name":"Finding Verifier","role":"Checks evidence completeness and marks items for human review"},
  {"id":"reporter","name":"Report Agent","role":"Structured assessment reporting"}]
 def finding(target,agent,title,severity,detail,evidence):
  return {"target":target,"agent":agent,"title":title,"severity":severity,"detail":detail,"evidence":evidence,"created_at":dt.datetime.now(dt.timezone.utc).isoformat()}
+def verify_findings(items):
+    required=("target","agent","title","severity","detail","evidence","created_at")
+    for item in items:
+        complete=all(str(item.get(key,"")).strip() for key in required)
+        item["verification_status"]="evidence_complete" if complete else "needs_human_review"
+    return items
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
- def redirect_request(self,req,fp,code,msg,headers,newurl):
-  return None
+ def redirect_request(self,req,fp,code,msg,headers,newurl): return None
 def assess_target(target,allowed):
  host=require_scope(target,allowed); out=[]
  try:
