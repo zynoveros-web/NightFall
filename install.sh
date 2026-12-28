@@ -5,7 +5,7 @@ RED='\033[0;31m'
 GREEN='\033[0;32m'
 RESET='\033[0m'
 
-echo -e "${RED}NIGHTFALL 2.0${RESET} — Termux installer"
+echo -e "${RED}NIGHTFALL 3.1${RESET} — Termux installer"
 if [[ -z "${PREFIX:-}" || "${PREFIX}" != *com.termux* ]]; then
   echo "This installer is intended for Termux on Android."
   exit 1
