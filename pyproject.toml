@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nightfall-termux"
-version = "2.0.0"
-description = "Termux-first defensive security operations toolkit"
+version = "3.0.0"
+description = "Termux-first AI-assisted defensive security operations platform"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
