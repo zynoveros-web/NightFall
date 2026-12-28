@@ -2,7 +2,7 @@
 import argparse,datetime as dt,json,sys,os
 from . import __version__
 from .store import connect,data_dir
-from .scope import normalize_target,require_scope
+from .scope import normalize_target,normalize_scope_entry,require_scope
 from .agents import AGENTS,assess_target,local_posture,verify_findings,network_posture,bluetooth_scan
 from .report import save_report
 from .plugins import list_plugins
@@ -22,7 +22,7 @@ def init_db():
 def create_engagement(name):
  db=connect(); cur=db.execute("INSERT INTO engagements(name,created_at) VALUES(?,?)",(name,dt.datetime.now(dt.timezone.utc).isoformat())); db.commit(); print(f"Created engagement #{cur.lastrowid}: {name}"); db.close()
 def add_scope(eid,target):
- target=normalize_target(target); db=connect()
+ target=normalize_scope_entry(target); db=connect()
  if not db.execute("SELECT id FROM engagements WHERE id=?",(eid,)).fetchone(): db.close(); raise ValueError(f"Engagement #{eid} does not exist.")
  db.execute("INSERT OR IGNORE INTO scope(engagement_id,target,added_at) VALUES(?,?,?)",(eid,target,dt.datetime.now(dt.timezone.utc).isoformat())); db.commit(); db.close(); print(f"Approved scope added: {target}")
 def assess(eid,target):
