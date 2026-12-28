@@ -79,7 +79,7 @@ def explain(eid,send):
  print(explain_findings(findings))
 def menu():
  while True:
-  banner(); print("[1] Initialize workspace  [2] Specialist agents  [3] Device posture  [4] Engagements  [0] Exit")
+  banner(); print("[1] Initialize workspace  [2] Specialist agents  [3] Device posture  [4] Engagements  [5] Network  [6] Bluetooth  [0] Exit")
   try: choice=input(f"{RED}nightfall>{RESET} ").strip()
   except (EOFError,KeyboardInterrupt): print(); return
   if choice=="0": return
@@ -88,6 +88,8 @@ def menu():
    for a in AGENTS: print(f" {a['id']:14} {a['name']} — {a['role']}")
   elif choice=="3": print(json.dumps(local_posture(),indent=2))
   elif choice=="4": status()
+  elif choice=="5": print(json.dumps(network_posture(),indent=2))
+  elif choice=="6": print(json.dumps(bluetooth_scan(),indent=2))
   else: print("Use 'nightfall --help' for commands.")
   input("Press Enter to continue...")
 def main(argv=None):
