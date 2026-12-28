@@ -109,7 +109,7 @@ def main(argv=None):
   elif args.command=="agents":
    for x in AGENTS: print(f"{x['id']:14} {x['name']} — {x['role']}")
   elif args.command=="doctor": print(json.dumps({"python":sys.version,"workspace":str(data_dir()),"termux":bool(os.environ.get("TERMUX_VERSION")),"posture":local_posture()},indent=2))
-  elif args.command=="plugins":
+  elif args.command=="network": print(json.dumps(network_posture(),indent=2))\n  elif args.command=="bluetooth": print(json.dumps(bluetooth_scan(),indent=2))\n  elif args.command=="plugins":
    items=list_plugins(); print(json.dumps(items,indent=2) if items else "No plugins installed. See docs/PLUGIN_API.md.")
   elif args.command=="models": print(json.dumps(model_status(),indent=2)); print("See docs/MODELS.md.")
   elif args.command=="engage" and args.action=="create": create_engagement(args.name)
