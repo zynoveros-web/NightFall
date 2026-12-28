@@ -33,7 +33,7 @@ Most mobile security utilities are isolated commands. NIGHTFALL organizes author
 | Recon | DNS resolution for approved targets |
 | Web audit | HTTPS response and defensive header review |
 | TLS audit | Certificate-chain validation and negotiated TLS details |
-| Blue Cell | Local Android / Termux posture and route metadata |
+| Blue Cell | Local Android / Termux posture, passive network cache, and optional Bluetooth discovery |
 | Evidence | SQLite findings with timestamps and source agent |
 | Reports | Markdown reports with severity summaries and evidence |
 | AI analysis | Optional, explicit-send defensive explanations |
@@ -95,7 +95,7 @@ Reports are saved under ~/.nightfall/reports/. The database is stored in ~/.nigh
 |---|---|
 | nightfall | Interactive terminal menu |
 | nightfall init | Initialize workspace |
-| nightfall doctor | Inspect local runtime and device posture |
+| nightfall doctor | Inspect local runtime and device posture |\n| nightfall network | Read local routes and neighbor cache (passive only) |\n| nightfall bluetooth | Discover nearby Bluetooth devices through optional Termux:API |
 | nightfall agents | List specialist modules |
 | nightfall engage create --name NAME | Create an engagement |
 | nightfall scope add --engagement ID --target TARGET | Add approved scope |
