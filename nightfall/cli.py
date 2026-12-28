@@ -3,7 +3,7 @@ import argparse,datetime as dt,json,sys,os
 from . import __version__
 from .store import connect,data_dir
 from .scope import normalize_target,require_scope
-from .agents import AGENTS,assess_target,local_posture,verify_findings
+from .agents import AGENTS,assess_target,local_posture,verify_findings,network_posture,bluetooth_scan
 from .report import save_report
 from .plugins import list_plugins
 from .llm import model_status,explain_findings
@@ -94,7 +94,7 @@ def main(argv=None):
  p=argparse.ArgumentParser(prog="nightfall",description="NIGHTFALL defensive security operations platform")
  p.add_argument("--version",action="version",version=f"NIGHTFALL {__version__}")
  sub=p.add_subparsers(dest="command")
- sub.add_parser("init"); sub.add_parser("agents"); sub.add_parser("doctor"); sub.add_parser("plugins"); sub.add_parser("models")
+ sub.add_parser("init"); sub.add_parser("agents"); sub.add_parser("doctor"); sub.add_parser("network"); sub.add_parser("bluetooth"); sub.add_parser("plugins"); sub.add_parser("models")
  en=sub.add_parser("engage"); ens=en.add_subparsers(dest="action"); cr=ens.add_parser("create"); cr.add_argument("--name",required=True)
  sc=sub.add_parser("scope"); scs=sc.add_subparsers(dest="action"); ad=scs.add_parser("add"); ad.add_argument("--engagement",type=int,required=True); ad.add_argument("--target",required=True)
  a=sub.add_parser("assess"); a.add_argument("--engagement",type=int,required=True); a.add_argument("--target",required=True)
