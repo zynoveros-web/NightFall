@@ -38,3 +38,26 @@ Reports are written under ~/.nightfall/reports/.
 - TLS errors: confirm the target has a reachable HTTPS service and valid certificate.
 - Scope errors: add the exact target to the engagement.
 - Command not found: run source ~/.bashrc or restart Termux.
+
+
+## Local network and Bluetooth
+
+Passive network metadata:
+
+    nightfall network
+
+This reads the Android routing table and existing neighbor cache. It does not probe devices.
+
+Optional Bluetooth discovery:
+
+1. Install the Termux:API Android companion app from a trusted source compatible with your Termux installation.
+2. Run:
+
+       pkg install termux-api
+
+3. Grant Android nearby-device / Bluetooth permissions.
+4. Run:
+
+       nightfall bluetooth
+
+Android version, hardware, and permission state can affect availability.
