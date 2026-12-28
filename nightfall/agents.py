@@ -1,22 +1,21 @@
 """Specialist agents: non-invasive, evidence-backed checks only."""
-import datetime as dt,json,socket,ssl,urllib.request,urllib.error
+import datetime as dt,json,socket,ssl,urllib.request,urllib.error,shutil,subprocess
 from .scope import require_scope
 AGENTS=[
  {"id":"coordinator","name":"Nightfall Coordinator","role":"Scope-aware workflow coordination"},
  {"id":"recon","name":"Recon Agent","role":"DNS resolution and endpoint metadata"},
  {"id":"web_audit","name":"Web Audit Agent","role":"Defensive HTTP response-header review"},
  {"id":"tls_audit","name":"TLS Audit Agent","role":"Certificate and TLS validation"},
- {"id":"blue_cell","name":"Blue Cell Agent","role":"Local Android and Termux posture"},
+ {"id":"blue_cell","name":"Blue Cell Agent","role":"Local Android, network, and Bluetooth posture"},
  {"id":"verifier","name":"Finding Verifier","role":"Checks evidence completeness and marks items for human review"},
  {"id":"reporter","name":"Report Agent","role":"Structured assessment reporting"}]
 def finding(target,agent,title,severity,detail,evidence):
  return {"target":target,"agent":agent,"title":title,"severity":severity,"detail":detail,"evidence":evidence,"created_at":dt.datetime.now(dt.timezone.utc).isoformat()}
 def verify_findings(items):
-    required=("target","agent","title","severity","detail","evidence","created_at")
-    for item in items:
-        complete=all(str(item.get(key,"")).strip() for key in required)
-        item["verification_status"]="evidence_complete" if complete else "needs_human_review"
-    return items
+ required=("target","agent","title","severity","detail","evidence","created_at")
+ for item in items:
+  item["verification_status"]="evidence_complete" if all(str(item.get(k,"")).strip() for k in required) else "needs_human_review"
+ return items
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
  def redirect_request(self,req,fp,code,msg,headers,newurl): return None
 def assess_target(target,allowed):
@@ -47,8 +46,24 @@ def assess_target(target,allowed):
  except Exception as e: out.append(finding(host,"tls_audit","TLS validation failed","MEDIUM","TLS verifier could not validate the connection. Confirm reachability and certificate chain.",str(e)))
  return out
 def local_posture():
- import os,platform,subprocess
+ import os,platform
  data={"platform":platform.platform(),"python":platform.python_version(),"termux":bool(os.environ.get("TERMUX_VERSION"))}
  try: data["routes"]=subprocess.run(["ip","route"],capture_output=True,text=True,timeout=3).stdout.strip()
  except Exception: data["routes"]="unavailable"
  return data
+def network_posture():
+ data={}
+ for key,command in (("routes",["ip","route"]),("neighbor_cache",["ip","neigh"])):
+  try: data[key]=subprocess.run(command,capture_output=True,text=True,timeout=4).stdout.strip() or "No entries"
+  except Exception: data[key]="unavailable"
+ return data
+def bluetooth_scan():
+ if not shutil.which("termux-bluetooth-scan"):
+  return {"available":False,"message":"Install the Termux:API Android app, then run pkg install termux-api and grant nearby-device permissions."}
+ try:
+  result=subprocess.run(["termux-bluetooth-scan"],capture_output=True,text=True,timeout=30)
+  return {"available":True,"output":result.stdout.strip() or result.stderr.strip() or "No scan results"}
+ except subprocess.TimeoutExpired:
+  return {"available":False,"message":"Bluetooth scan timed out."}
+ except Exception as exc:
+  return {"available":False,"message":str(exc)}
