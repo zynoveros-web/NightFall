@@ -132,7 +132,7 @@ Local workflows are read-only by default. To authorize the existing non-invasive
 nightfall agent --engagement 1 --task "Assess the approved lab target, review evidence, and write a report." --approve
 ```
 
-The coordinator cannot add scope or run arbitrary shell commands. Target checks require explicit per-run approval and remain limited to the engagement allow-list. These built-in agents use predefined logic; they are not a generative AI brain. An optional model mode is available only if explicitly configured. See [AI Agent Runtime](docs/AI_AGENTS.md).
+The coordinator cannot add scope or run arbitrary shell commands. Target checks require explicit per-run approval and remain limited to the engagement allow-list. These built-in agents use predefined logic; they are not a generative AI brain. Remote model mode is disabled by default and requires setting NIGHTFALL_ENABLE_REMOTE_AI=1 as well as configuring a provider. See [AI Agent Runtime](docs/AI_AGENTS.md).
 
 ## Automatic GitHub updates
 
