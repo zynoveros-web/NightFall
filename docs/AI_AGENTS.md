@@ -27,7 +27,7 @@ The target checks remain limited to the allow-list. Approval does not add scope.
 
 ## Optional model adapter
 
-An OpenAI-compatible model adapter remains available for users who explicitly configure one. It is not required for the local agent team. Without model configuration, NIGHTFALL automatically uses local deterministic agents.
+An OpenAI-compatible model adapter remains available only as an explicit opt-in. It is disabled by default even if provider settings exist; set NIGHTFALL_ENABLE_REMOTE_AI=1 to opt in. Without that explicit flag, NIGHTFALL always uses local deterministic agents.
 
 ## Safety and limits
 
