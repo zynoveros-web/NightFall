@@ -8,6 +8,7 @@ from .report import save_report
 from .plugins import list_plugins
 from .llm import model_status,explain_findings
 from .agent_runtime import run_agent
+from .updater import maybe_auto_update, manual_update
 RED="\033[91m"; WHITE="\033[97m"; GRAY="\033[90m"; RESET="\033[0m"; BOLD="\033[1m"
 def banner():
  print(f"""{RED}{BOLD}
@@ -104,10 +105,12 @@ def menu():
   else: print("Use 'nightfall --help' for commands.")
   input("Press Enter to continue...")
 def main(argv=None):
+ argv = list(sys.argv[1:] if argv is None else argv)
+ maybe_auto_update(argv)
  p=argparse.ArgumentParser(prog="nightfall",description="NIGHTFALL defensive security operations platform")
  p.add_argument("--version",action="version",version=f"NIGHTFALL {__version__}")
  sub=p.add_subparsers(dest="command")
- sub.add_parser("init"); sub.add_parser("agents"); sub.add_parser("doctor"); sub.add_parser("network"); sub.add_parser("bluetooth"); sub.add_parser("plugins"); sub.add_parser("models")
+ sub.add_parser("init"); sub.add_parser("agents"); sub.add_parser("update",help="check GitHub and apply a safe update"); sub.add_parser("doctor"); sub.add_parser("network"); sub.add_parser("bluetooth"); sub.add_parser("plugins"); sub.add_parser("models")
  en=sub.add_parser("engage"); ens=en.add_subparsers(dest="action"); cr=ens.add_parser("create"); cr.add_argument("--name",required=True)
  sc=sub.add_parser("scope"); scs=sc.add_subparsers(dest="action"); ad=scs.add_parser("add"); ad.add_argument("--engagement",type=int,required=True); ad.add_argument("--target",required=True)
  a=sub.add_parser("assess"); a.add_argument("--engagement",type=int,required=True); a.add_argument("--target",required=True)
@@ -120,6 +123,8 @@ def main(argv=None):
  try:
   if not args.command: menu()
   elif args.command=="init": init_db()
+  elif args.command=="update":
+   ok,message=manual_update(); print(message); return 0 if ok or "up to date" in message.lower() else 1
   elif args.command=="agents":
    for x in AGENTS: print(f"{x['id']:14} {x['name']} — {x['role']}")
   elif args.command=="doctor": print(json.dumps({"python":sys.version,"workspace":str(data_dir()),"termux":bool(os.environ.get("TERMUX_VERSION")),"posture":local_posture()},indent=2))
