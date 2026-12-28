@@ -2,7 +2,7 @@
 
 ### Defensive security operations. Built for Android. Powered by OverStudio.
 
-NIGHTFALL is an original Termux-first security research and assessment platform. It brings engagement management, explicit target scope, specialist check modules, evidence storage, and reporting into one lightweight CLI.
+NIGHTFALL is an original Termux-first security research and assessment platform. It brings engagement management, explicit target scope, specialist check modules, evidence storage, optional AI-assisted explanations, and reporting into one lightweight CLI.
 
 [![Platform](https://img.shields.io/badge/platform-Android%20%7C%20Termux-black)](https://termux.dev/)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue)](https://python.org/)
@@ -13,12 +13,13 @@ NIGHTFALL is an original Termux-first security research and assessment platform.
 
 ## Why NIGHTFALL?
 
-Most mobile security utilities are isolated commands. NIGHTFALL organizes authorized work into engagements: define scope, run specialist checks, preserve evidence, review findings, and export a report.
+Most mobile security utilities are isolated commands. NIGHTFALL organizes authorized work into engagements: define scope, plan the assessment, run specialist checks, preserve evidence, review findings, and export a report.
 
 - **Termux-native:** no Docker, root, desktop, or local model required.
 - **Scope-first:** target-facing checks require an explicit allow-list.
 - **Specialist architecture:** coordinator, recon, web audit, TLS audit, Blue Cell, verifier, and reporter roles.
 - **Evidence-backed:** results are stored in a local SQLite workspace.
+- **Optional AI:** explain findings through an OpenAI-compatible provider; never required for core use.
 - **Portable:** Python standard library; no mandatory pip dependencies.
 - **Extensible foundation:** plugin manifests are discoverable without executing untrusted code.
 
@@ -28,15 +29,17 @@ Most mobile security utilities are isolated commands. NIGHTFALL organizes author
 |---|---|
 | Engagements | Create and track separate assessment workspaces |
 | Rules of engagement | Explicit hostname, IP, and operator-supplied CIDR scope |
+| Planning | Scope-aware assessment plan before execution |
 | Recon | DNS resolution for approved targets |
 | Web audit | HTTPS response and defensive header review |
 | TLS audit | Certificate-chain validation and negotiated TLS details |
 | Blue Cell | Local Android / Termux posture and route metadata |
 | Evidence | SQLite findings with timestamps and source agent |
 | Reports | Markdown reports with severity summaries and evidence |
-| Agents | Specialist registry and workflow-oriented architecture |
+| AI analysis | Optional, explicit-send defensive explanations |
 | Plugins | Safe manifest discovery; no automatic plugin execution |
 | CLI | Interactive terminal menu plus direct commands |
+| CI | Python unit tests and CodeQL workflow |
 
 ## Install on Termux
 
@@ -67,39 +70,61 @@ Create an engagement:
 
 ```bash
 nightfall engage create --name "Authorized home lab"
-``
+```
 
 Add the exact target you are authorized to assess. Replace the example with your own lab hostname:
 
 ```bash
 nightfall scope add --engagement 1 --target lab.example
-``
+```
 
-Run the assessment:
+Review the planned checks, then run the assessment:
 
 ```bash
+nightfall plan --engagement 1
 nightfall assess --engagement 1 --target lab.example
 nightfall status --engagement 1
 nightfall report --engagement 1
 ```
 
-Reports are saved under `~/.nightfall/reports/`. The database is stored in `~/.nightfall/nightfall.db`. Set `NIGHTFALL_HOME` to use another workspace location.
+Reports are saved under ~/.nightfall/reports/. The database is stored in ~/.nightfall/nightfall.db. Set NIGHTFALL_HOME to use another workspace location.
 
 ## Commands
 
 | Command | Description |
 |---|---|
-| `nightfall` | Interactive terminal menu |
-| `nightfall init` | Initialize workspace |
-| `nightfall doctor` | Inspect local runtime and device posture |
-| `nightfall agents` | List specialist modules |
-| `nightfall engage create --name NAME` | Create an engagement |
-| `nightfall scope add --engagement ID --target TARGET` | Add approved scope |
-| `nightfall assess --engagement ID --target TARGET` | Run non-invasive checks |
-| `nightfall status` | List engagements |
-| `nightfall status --engagement ID` | Inspect one engagement |
-| `nightfall report --engagement ID` | Export Markdown report |
-| `nightfall plugins` | List plugin manifests |
+| nightfall | Interactive terminal menu |
+| nightfall init | Initialize workspace |
+| nightfall doctor | Inspect local runtime and device posture |
+| nightfall agents | List specialist modules |
+| nightfall engage create --name NAME | Create an engagement |
+| nightfall scope add --engagement ID --target TARGET | Add approved scope |
+| nightfall plan --engagement ID | Preview assessment workflow |
+| nightfall assess --engagement ID --target TARGET | Run non-invasive checks |
+| nightfall status | List engagements |
+| nightfall status --engagement ID | Inspect one engagement |
+| nightfall report --engagement ID | Export Markdown report |
+| nightfall models | Inspect optional model configuration |
+| nightfall explain --engagement ID | Preview AI analysis data; no request sent |
+| nightfall explain --engagement ID --send | Explicitly send finding metadata to configured provider |
+| nightfall plugins | List plugin manifests |
+
+## Optional AI explanations
+
+Core NIGHTFALL works without AI. To enable report explanations, configure an OpenAI-compatible endpoint using environment variables:
+
+```bash
+export NIGHTFALL_LLM_BASE_URL="https://api.openai.com/v1"
+export NIGHTFALL_LLM_MODEL="your-model-name"
+export NIGHTFALL_LLM_API_KEY="your-api-key"
+nightfall models
+nightfall explain --engagement 1
+nightfall explain --engagement 1 --send
+```
+
+The --send flag is required before any finding data leaves the device. Only target names, severity labels, finding titles, and descriptions are sent; raw evidence is excluded. Provider privacy and retention terms apply. Never send confidential client data unless authorized.
+
+See [Model Providers](docs/MODELS.md).
 
 ## Architecture
 
@@ -114,6 +139,7 @@ NIGHTFALL
 ├── Blue Cell Agent
 ├── Finding Verifier
 ├── Report Agent
+├── Optional Model Adapter
 └── Local Workspace (SQLite)
 ```
 
@@ -121,23 +147,23 @@ NIGHTFALL
 
 - [x] Termux-first installation
 - [x] Engagement and scope management
-- [x] Specialist agent registry
+- [x] Specialist module registry
 - [x] DNS, HTTPS header, and TLS checks
 - [x] Local SQLite evidence store
 - [x] Markdown assessment reports
-- [x] Basic CI and unit tests
+- [x] Optional OpenAI-compatible report explanations
+- [x] CI tests and CodeQL workflow
 - [ ] Rich terminal dashboard and progress display
 - [ ] More defensive Android posture checks
 - [ ] Structured CVE advisory enrichment
 - [ ] Signed report bundles
 - [ ] Explicitly approved plugin execution sandbox
-- [ ] Optional AI provider adapter for report explanation
 
 Roadmap items are plans, not claims of shipped functionality.
 
 ## Security boundaries
 
-NIGHTFALL v2.0 is a non-invasive defensive platform. It does not implement autonomous exploitation, credential attacks, stealth, persistence, lateral movement, or command-and-control. Agents do not execute arbitrary shell commands. Every target assessment must pass the engagement scope gate.
+NIGHTFALL v2.0 is a non-invasive defensive platform. It does not implement autonomous exploitation, credential attacks, stealth, persistence, lateral movement, or command-and-control. Agents do not execute arbitrary shell commands. Every target assessment must pass the engagement scope gate. HTTP redirects are not followed by the web audit module.
 
 See [SECURITY.md](SECURITY.md) and [Contributing](CONTRIBUTING.md).
 
