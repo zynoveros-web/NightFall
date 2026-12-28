@@ -11,6 +11,9 @@ AGENTS=[
  {"id":"reporter","name":"Report Agent","role":"Structured assessment reporting"}]
 def finding(target,agent,title,severity,detail,evidence):
  return {"target":target,"agent":agent,"title":title,"severity":severity,"detail":detail,"evidence":evidence,"created_at":dt.datetime.now(dt.timezone.utc).isoformat()}
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+ def redirect_request(self,req,fp,code,msg,headers,newurl):
+  return None
 def assess_target(target,allowed):
  host=require_scope(target,allowed); out=[]
  try:
@@ -19,11 +22,12 @@ def assess_target(target,allowed):
  except OSError as e: out.append(finding(host,"recon","DNS resolution failed","INFO",str(e),"Resolver error"))
  try:
   req=urllib.request.Request("https://"+host,headers={"User-Agent":"NIGHTFALL/2.0 defensive-audit"},method="GET")
-  try: response=urllib.request.urlopen(req,timeout=8)
+  opener=urllib.request.build_opener(_NoRedirect)
+  try: response=opener.open(req,timeout=8)
   except urllib.error.HTTPError as e: response=e
   with response:
    headers={k.lower():v for k,v in response.headers.items()}; status=getattr(response,"status",getattr(response,"code",None))
-  out.append(finding(host,"web_audit",f"HTTPS endpoint responded (HTTP {status})","INFO","HTTPS response received.",json.dumps(headers,sort_keys=True)))
+  out.append(finding(host,"web_audit",f"HTTPS endpoint responded (HTTP {status})","INFO","Redirects are not followed, keeping the request within the approved host.",json.dumps(headers,sort_keys=True)))
   checks={"strict-transport-security":("HSTS header absent","LOW"),"content-security-policy":("Content-Security-Policy header absent","LOW"),"x-content-type-options":("X-Content-Type-Options header absent","INFO"),"referrer-policy":("Referrer-Policy header absent","INFO")}
   for key,(label,severity) in checks.items():
    if key not in headers: out.append(finding(host,"web_audit",label,severity,"Header not observed; applicability depends on application architecture.",f"HTTP {status}; checked {key}"))
