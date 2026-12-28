@@ -88,7 +88,8 @@ def run_local_agent_team(eid, task, approved=False):
 def run_agent(eid, task, approved=False):
     """Use an optional configured model; otherwise run the no-key local team."""
     status=model_status()
-    if not status["configured"]: return run_local_agent_team(eid,task,approved)
+    if os.environ.get("NIGHTFALL_ENABLE_REMOTE_AI") != "1" or not status["configured"]:
+        return run_local_agent_team(eid,task,approved)
     if not task or not task.strip(): raise ValueError("Describe the task for NIGHTFALL.")
     base=status["base_url"]
     endpoint=base if base.endswith("/chat/completions") else base+"/chat/completions"
