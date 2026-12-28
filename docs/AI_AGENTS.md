@@ -1,43 +1,38 @@
-# NIGHTFALL AI Agent Runtime
+# NIGHTFALL Agent Runtime
 
-NIGHTFALL 3.0 adds a bounded model-driven coordinator. It is inspired by multi-agent orchestration patterns in security research platforms, but is an original implementation and does not copy another project's code.
+NIGHTFALL 3.1 includes a built-in deterministic specialist-agent team that runs without an API key, hosted model, or local language model. It uses fixed defensive workflows and local evidence; it is not a generative AI brain.
 
-## What the AI does
+## Local agents
 
-The coordinator receives an operator task and the selected engagement ID. It can call a small, typed tool set:
+- **Coordinator:** routes a task to the relevant specialist workflows.
+- **Blue Cell:** inspects local Android/Termux posture.
+- **Network:** reads local routes and neighbor-cache information.
+- **Bluetooth:** optionally discovers nearby devices through Termux:API.
+- **Recon / Web / TLS:** run existing non-invasive DNS, HTTPS-header, and TLS checks on explicitly approved engagement targets.
+- **Finding Verifier:** displays stored evidence and its completeness status.
+- **Report Agent:** generates a Markdown report from the local engagement database.
 
-- `get_approved_scope`: read the engagement's explicit target allow-list.
-- `inspect_local_device`: inspect local Android/Termux posture.
-- `inspect_local_network`: read local routes and neighbor cache.
-- `assess_approved_target`: run NIGHTFALL's existing DNS, HTTPS-header, and TLS checks on an exact in-scope hostname/IP.
-- `read_findings`: review stored evidence.
-- `write_report`: create a Markdown report.
+## Run it without an API key
 
-The model plans and sequences these tools, interprets their outputs, and writes a final summary. Tool outputs and remote page content are treated as untrusted data.
+    nightfall agents
+    nightfall engage create --name "My authorized lab"
+    nightfall agent --engagement 1 --task "Review device posture, network, and existing findings."
 
-## Run it
+To run target-facing checks, add the exact authorized target to the engagement and explicitly approve the run:
 
-Configure an OpenAI-compatible chat-completions model as described in [MODELS.md](MODELS.md), then:
+    nightfall scope add --engagement 1 --target lab.example
+    nightfall agent --engagement 1 --task "Run a full review of approved targets." --approve
 
-```bash
-nightfall agent --engagement 1 --task "Review my approved lab target, inspect the available evidence, and recommend defensive fixes."
-```
+The target checks remain limited to the allow-list. Approval does not add scope.
 
-This is planning/read-only mode. Target-facing checks are blocked unless the operator adds `--approve` for that run:
+## Optional model adapter
 
-```bash
-nightfall agent --engagement 1 --task "Assess the approved lab target and summarize the results." --approve
-```
+An OpenAI-compatible model adapter remains available for users who explicitly configure one. It is not required for the local agent team. Without model configuration, NIGHTFALL automatically uses local deterministic agents.
 
-The model must still select the target from `get_approved_scope`; the runtime re-checks scope before every target-facing assessment. Approval does not expand scope.
+## Safety and limits
 
-## Runtime limits
-
-- Maximum 8 model turns and 8 tool calls per run.
-- No arbitrary shell, browser, raw HTTP, exploit, credential, phishing, stealth, persistence, lateral movement, or command-and-control tool.
-- No tool can add or widen engagement scope.
-- No background execution; the process ends when the run ends.
-- Model calls require an explicitly configured provider. NIGHTFALL does not include a model or API key.
-- Hosted model providers receive the task and tool results needed for the run. Do not submit confidential data unless authorized.
-
-This is an AI-assisted defensive workflow, not a general-purpose autonomous penetration tester. Model output can be wrong; review all findings and remediation advice.
+- No arbitrary shell tool, exploit workflow, credential attack, phishing, stealth, persistence, lateral movement, or command-and-control.
+- Target checks require explicit per-run approval and an exact engagement scope match.
+- Local workflows are bounded and run in the foreground.
+- Findings and reports are stored locally in SQLite and Markdown.
+- Deterministic agents cannot invent new knowledge or reason like a large language model. Review all evidence and recommendations.
