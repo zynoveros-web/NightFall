@@ -2,7 +2,7 @@
 
 NIGHTFALL works without AI. Core scope management, checks, evidence storage, and reporting are local.
 
-For optional defensive report explanations, NIGHTFALL supports OpenAI-compatible chat-completions endpoints. This includes compatible hosted providers and local endpoints that implement the same API.
+For AI explanations and the bounded AI coordinator, NIGHTFALL supports OpenAI-compatible chat-completions endpoints. The coordinator requires a model endpoint that supports tool/function calling. This includes compatible hosted providers and local endpoints that implement the same API.
 
 ## Configure
 
@@ -32,4 +32,4 @@ To explicitly send the finding titles and descriptions to the configured model:
 
 Only the selected engagement's finding metadata is sent. Evidence blobs and credentials are not included. The provider processes the data under its own privacy and retention terms. Never send confidential client data unless your authorization and provider terms allow it.
 
-The model can explain and prioritize defensive remediation. It cannot launch tools or execute commands.
+The `nightfall agent` command uses model tool-calling to plan and coordinate a bounded set of defensive tools. It can inspect local posture, read approved scope, assess an exact in-scope target using NIGHTFALL's non-invasive checks, review findings, and write a report. Target-facing checks are blocked unless the operator passes `--approve` for that run. The model cannot add scope or execute arbitrary commands. See [AI_AGENTS.md](AI_AGENTS.md).
